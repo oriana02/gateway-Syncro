@@ -1,0 +1,86 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # ─────────────────────────────────────────────
+          # RUTAS: cada bloque define hacia qué microservicio
+          # enruta el Gateway según el path de la petición
+          # ─────────────────────────────────────────────
+          routes:
+            # ── Ruta PÚBLICA: login y registro ──────────
+            # No requiere token JWT
+            # MS-Pedidos gestiona la autenticación (tabla usuario)
+            - id: auth-login
+              uri: http://localhost:8083
+              predicates:
+                - Path=/auth/login, /auth/register
+
+            # ── MS Gestión-Pedidos (puerto 8083) ────────
+            # Gestiona ciclo de vida de pedidos
+            # Publica evento pedido.creado en RabbitMQ
+            - id: pedidos
+              uri: http://localhost:8083
+              predicates:
+                - Path=/pedidos/**
+              filters:
+                - AuthFilter # valida JWT antes de enrutar
+
+            # ── MS Gestión-Inventario (puerto 8082) ─────
+            # Consulta y descuento de stock
+            # Consume evento pedido.creado desde RabbitMQ
+            - id: inventario
+              uri: http://localhost:8082
+              predicates:
+                - Path=/inventario/**
+              filters:
+                - AuthFilter # valida JWT antes de enrutar
+
+            # ── MS Gestión-Envíos (puerto 8084) ─────────
+            # Genera despachos y hace seguimiento
+            # Consume evento pedido.creado desde RabbitMQ
+            - id: envios
+              uri: http://localhost:8084
+              predicates:
+                - Path=/envios/**
+              filters:
+                - AuthFilter # valida JWT antes de enrutar
+
+          # ─────────────────────────────────────────────
+          # CORS: permite peticiones desde el frontend
+          # Vite + React corre en localhost:5173
+          # ─────────────────────────────────────────────
+          globalcors:
+            cors-configurations:
+              "[/**]":
+                allowedOrigins: "http://localhost:5173"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders: "*"
+                allowCredentials: true
+
+# ─────────────────────────────────────────────────────
+# JWT: configuración de firma y expiración del token
+#
+# DESARROLLO: valores directos en el yml
+# PRODUCCIÓN: reemplazar por variables de entorno:
+#   jwt.secret:     ${JWT_SECRET}
+#   jwt.expiration: ${JWT_EXPIRATION:86400000}
+#
+# El secret debe tener mínimo 32 caracteres (256 bits)
+# para cumplir con el algoritmo HS256
+# ─────────────────────────────────────────────────────
+jwt:
+  secret: "syncro-secret-key-minimo-256-bits-para-HS256-seguro-desarrollo"
+  expiration: 86400000 # 24 horas en milisegundos (1000 * 60 * 60 * 24)
