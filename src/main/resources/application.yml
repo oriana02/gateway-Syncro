@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+
+  cloud:
+    gateway:
+      routes:
+        - id: auth-public
+          uri: http://100.52.168.61:8083
+          predicates:
+            - Path=/auth/login, /auth/register, /empresas
+
+        - id: pedidos
+          uri: http://100.52.168.61:8083
+          predicates:
+            - Path=/pedidos/**
+          filters:
+            - AuthFilter
+
+        - id: inventario
+          uri: http://54.83.29.205:8082
+          predicates:
+            - Path=/inventario/**
+          filters:
+            - AuthFilter
+
+        - id: envios
+          uri: http://54.163.207.96:8084
+          predicates:
+            - Path=/envios/**
+          filters:
+            - AuthFilter
+
+      globalcors:
+        cors-configurations:
+          "[/**]":
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: false
+
+jwt:
+  secret: ${JWT_SECRET:estaEsUnaClaveMuySecretaDeAlMenos32CaracteresParaHS256}
+  expiration: 86400000
