@@ -31,5 +31,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ steps.login-ecr.outputs.registry }}/gateway-syncro:latest
-            ${{ steps.login-ecr.outputs.registry }}/gateway-syncro:${{ github.sha }}
+            ${{ steps.login-ecr.outputs.registry }}/syncrogateway:latest
+            ${{ steps.login-ecr.outputs.registry }}/syncrogateway:${{ github.sha }}
